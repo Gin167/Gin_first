@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>流光 | 智能生活助手</title>
+    <style>
+        /* --- 🎨 核心配色系统 (CSS变量) --- */
+        :root {
+            --primary: #6c5ce7;
+            --primary-hover: #5649c0;
+            --danger: #ff7675;
+            --success: #00b894;
+
+            --bg-body: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --bg-card: rgba(255, 255, 255, 0.85);
+            --bg-input: #f9f9f9;
+            --text-main: #2d3436;
+            --text-sec: #636e72;
+            --border-color: rgba(255, 255, 255, 0.9);
+            --shadow: 0 20px 60px rgba(0,0,0,0.1);
+            --item-bg: rgba(255,255,255,0.7);
+            --item-hover: #ffffff;
+        }
+
+        [data-theme="dark"] {
+            --bg-body: linear-gradient(135deg, #1e1e2e 0%, #2d2d44 100%);
+            --bg-card: rgba(30, 30, 46, 0.85);
+            --bg-input: #2b2b40;
+            --text-main: #e0e0e0;
+            --text-sec: #a0a0b0;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --shadow: 0 20px 60px rgba(0,0,0,0.5);
+            --item-bg: rgba(255,255,255,0.05);
+            --item-hover: rgba(255,255,255,0.1);
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-body);
+            min-height: 100vh;
+            display: flex; justify-content: center; align-items: flex-start;
+            margin: 0; padding: 40px 20px; color: var(--text-main);
+            transition: background 0.5s ease;
+        }
+
+        .app-container {
+            width: 100%; max-width: 600px;
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            padding: 35px;
+            box-sizing: border-box;
+            animation: fadeIn 0.8s ease;
+            transition: background 0.3s;
+        }
+
+        /* --- Header --- */
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .brand h1 {
+            margin: 0; font-size: 28px; font-weight: 900; letter-spacing: 2px;
+            background: linear-gradient(45deg, #6c5ce7, #0984e3); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .brand p { margin: 0; font-size: 12px; color: var(--text-sec); opacity: 0.8; }
+
+        .header-actions { display: flex; align-items: center; gap: 10px; }
+        .theme-btn {
+            background: none; border: none; font-size: 20px; cursor: pointer;
+            padding: 5px; border-radius: 50%; transition: 0.3s;
+        }
+        .theme-btn:hover { background: rgba(0,0,0,0.1); }
+        [data-theme="dark"] .theme-btn:hover { background: rgba(255,255,255,0.1); }
+
+        .news-btn {
+            text-decoration: none; font-size: 12px; padding: 6px 12px; border-radius: 20px; font-weight: bold;
+            transition: all 0.2s; display: flex; align-items: center; gap: 4px;
+        }
+        .news-xinhua { background: rgba(0, 56, 126, 0.1); color: #00387e; }
+        .news-people { background: rgba(214, 48, 49, 0.1); color: #d63031; }
+        [data-theme="dark"] .news-xinhua { background: rgba(100, 150, 255, 0.2); color: #a0c0ff; }
+        [data-theme="dark"] .news-people { background: rgba(255, 100, 100, 0.2); color: #ffbfbf; }
+
+        /* --- 天气卡片 --- */
+        .weather-card {
+            background: linear-gradient(to right, #74b9ff, #0984e3);
+            border-radius: 16px; padding: 20px; color: white;
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px; box-shadow: 0 8px 20px rgba(9, 132, 227, 0.2);
+        }
+        .weather-info h2 { margin: 0; font-size: 36px; font-weight: 300; }
+        .weather-detail { font-size: 13px; opacity: 0.9; margin-top: 5px; }
+        .weather-advice {
+            background: rgba(255,255,255,0.2); padding: 8px 12px; border-radius: 12px;
+            font-size: 13px; max-width: 200px; text-align: right; backdrop-filter: blur(5px);
+            display: flex; flex-direction: column; gap: 2px;
+        }
+        .advice-highlight { font-weight: bold; color: #fff; }
+
+        /* --- 番茄钟 (交互升级) --- */
+        .timer-box {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 16px; padding: 20px; margin-bottom: 25px;
+            display: flex; flex-direction: column; align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03); transition: 0.3s;
+            position: relative; overflow: hidden; /* 防止光晕溢出 */
+        }
+        .timer-box.mode-focus { border-color: rgba(108, 92, 231, 0.2); }
+
+        /* 🚨 新的灵动果冻动画 */
+        .timer-box.ringing {
+            animation: jelly 0.9s both infinite;
+            background: #fff5f5 !important; /* 柔和红背景 */
+            border-color: var(--danger) !important;
+            box-shadow: 0 0 20px rgba(255, 118, 117, 0.4); /* 红色呼吸光晕 */
+        }
+
+        .timer-display { font-size: 42px; font-weight: 700; color: var(--text-main); font-variant-numeric: tabular-nums; margin: 10px 0; transition: color 0.2s; }
+        .timer-box.ringing .timer-display { color: var(--danger); }
+
+        .timer-controls button {
+            border: none; padding: 8px 24px; border-radius: 30px; font-size: 14px; font-weight: bold; cursor: pointer; transition: all 0.2s; color: white; margin: 0 5px;
+        }
+        .btn-start { background: var(--primary); }
+        .btn-reset { background: #dfe6e9; color: #636e72; }
+        .btn-alarm-stop { background: var(--danger) !important; animation: pulse 1s infinite; }
+
+        /* --- 列表与输入 --- */
+        .filters { display: flex; gap: 10px; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; }
+        .filter-btn { background: none; border: none; font-size: 14px; color: var(--text-sec); cursor: pointer; padding: 5px 10px; border-radius: 8px; }
+        .filter-btn.active { background: rgba(108, 92, 231, 0.1); color: var(--primary); }
+        [data-theme="dark"] .filter-btn.active { background: rgba(108, 92, 231, 0.3); color: #a29bfe; }
+
+        .input-area { display: flex; gap: 8px; margin-bottom: 20px; background: var(--bg-input); padding: 10px; border-radius: 12px; }
+        .input-col { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        input {
+            border: 1px solid transparent; background: rgba(255,255,255,0.5);
+            border-radius: 6px; padding: 8px; outline: none; font-size: 13px; color: var(--text-main);
+        }
+        [data-theme="dark"] input { background: rgba(0,0,0,0.2); color: white; }
+        input:focus { background: var(--bg-card); border-color: var(--primary); }
+
+        .add-btn { background: var(--primary); color: white; border: none; width: 50px; border-radius: 8px; cursor: pointer; font-size: 24px; }
+
+        ul { list-style: none; padding: 0; margin: 0; }
+        li {
+            background: var(--item-bg); margin-bottom: 10px; padding: 12px 16px; border-radius: 12px;
+            display: flex; align-items: center; transition: all 0.2s; position: relative; border-left: 4px solid transparent; cursor: pointer;
+        }
+        li:hover { background: var(--item-hover); transform: translateX(4px); }
+
+        .checkbox {
+            width: 20px; height: 20px; border: 2px solid #ccc; border-radius: 6px; margin-right: 12px;
+            display: flex; align-items: center; justify-content: center; transition: 0.2s; flex-shrink: 0;
+        }
+        li.completed .checkbox { background: var(--success); border-color: var(--success); }
+        li.completed .checkbox::after { content: '✓'; color: white; font-size: 12px; font-weight: bold; }
+
+        .task-content { flex: 1; overflow: hidden; }
+        .task-title { font-size: 15px; font-weight: 500; transition: color 0.2s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .task-meta { font-size: 12px; color: var(--text-sec); margin-top: 3px; }
+
+        li.completed .task-title { text-decoration: line-through; color: var(--text-sec); opacity: 0.7; }
+        li.active-now { border-left-color: var(--primary); background: var(--item-hover); }
+
+        .delete-btn {
+            background: rgba(255, 0, 0, 0.1); border: none; color: var(--danger);
+            cursor: pointer; font-size: 16px; width: 28px; height: 28px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; transition: 0.2s; margin-left: 10px; z-index: 10;
+        }
+        li:hover .delete-btn { opacity: 1; }
+        .delete-btn:hover { background: var(--danger); color: white; transform: scale(1.1); }
+
+        /* --- 动画库 --- */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+        /* 🚨 新增：Jelly 果冻抖动动画 (更灵活) */
+        @keyframes jelly {
+            0% { transform: scale(1, 1); }
+            25% { transform: scale(0.95, 1.05); }
+            50% { transform: scale(1.05, 0.95); }
+            75% { transform: scale(0.98, 1.02); }
+            100% { transform: scale(1, 1); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div class="brand">
+            <h1>流光 TimeFlow</h1>
+            <p>规划 · 专注 · 极简</p>
+        </div>
+        <div class="header-actions">
+            <button class="theme-btn" onclick="toggleTheme()" id="themeIcon">🌗</button>
+            <div class="auth-news">
+                <a href="http://www.news.cn/" target="_blank" class="news-btn news-xinhua">🏛️ 新华网</a>
+                <a href="http://www.people.com.cn/" target="_blank" class="news-btn news-people">🇨🇳 人民网</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="weather-card" id="weatherCard">
+        <div class="weather-info">
+            <h2 id="tempDisplay">--°</h2>
+            <div class="weather-detail" id="weatherDetail">定位获取中...</div>
+        </div>
+        <div class="weather-advice" id="weatherAdvice">
+            <span>正在分析天气...</span>
+        </div>
+    </div>
+
+    <div class="timer-box mode-focus" id="timerBox">
+        <div style="font-size:12px; color:var(--text-sec); margin-bottom:5px; display:flex; gap:10px;">
+            <label>专注 <input type="number" id="focusInput" value="25" min="1" oninput="liveUpdateTimer()" style="width:35px; text-align:center;"> 分</label>
+            <label>休息 <input type="number" id="breakInput" value="5" min="1" oninput="liveUpdateTimer()" style="width:35px; text-align:center;"> 分</label>
+        </div>
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        <div class="timer-controls">
+            <button class="btn-start" id="startBtn" onclick="handleTimer()">开始专注</button>
+            <button class="btn-reset" onclick="resetTimer()">重置</button>
+        </div>
+    </div>
+
+    <div class="filters">
+        <button class="filter-btn active" onclick="setFilter('all', event)">全部</button>
+        <button class="filter-btn" onclick="setFilter('today', event)">📅 今天</button>
+        <button class="filter-btn" onclick="setFilter('future', event)">🚀 未来</button>
+        <button class="filter-btn" onclick="setFilter('completed', event)">✅ 已完成</button>
+    </div>
+
+    <div class="input-area">
+        <div class="input-col">
+            <input type="text" id="taskInput" placeholder="输入新计划...">
+            <div style="display:flex; gap:5px;">
+                <input type="date" id="dateInput">
+                <input type="time" id="startTime">
+                <input type="time" id="endTime">
+            </div>
+        </div>
+        <button class="add-btn" onclick="addTask()">+</button>
+    </div>
+
+    <ul id="taskList">
+        <div style="text-align:center; color:var(--text-sec); padding:20px;">加载数据中...</div>
+    </ul>
+</div>
+
+<script>
+    /* --- 1. 暗黑模式 --- */
+    function initTheme() {
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+    }
+    function toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+        updateThemeIcon(next);
+    }
+    function updateThemeIcon(theme) { document.getElementById('themeIcon').innerText = theme === 'dark' ? '🌞' : '🌗'; }
+    initTheme();
+
+    /* --- 2. ⛅ 天气 (V8 详细版) --- */
+    function initWeather() {
+        if (!navigator.geolocation) { document.getElementById('weatherDetail').innerText = "无定位"; return; }
+        navigator.geolocation.getCurrentPosition(p => {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.coords.latitude}&longitude=${p.coords.longitude}&current_weather=true&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`;
+            fetch(url).then(r=>r.json()).then(d => {
+                const cur = d.current_weather;
+                const daily = d.daily;
+                document.getElementById('tempDisplay').innerText = `${Math.round(cur.temperature)}°`;
+                document.getElementById('weatherDetail').innerText = `L:${daily.temperature_2m_min[0]}° H:${daily.temperature_2m_max[0]}° | 降雨 ${daily.precipitation_probability_max[0]}%`;
+
+                let advice = "";
+                if (daily.temperature_2m_max[0] < 10) advice += "❄️ 天冷穿厚点。";
+                else if (daily.temperature_2m_max[0] < 20) advice += "🧥 天凉穿外套。";
+                else advice += "☀️ 天气不错。";
+                if (daily.precipitation_probability_max[0] > 40) advice += "<br><span class='advice-highlight'>☔ 可能有雨，带伞！</span>";
+                document.getElementById('weatherAdvice').innerHTML = advice;
+            });
+        });
+    }
+
+    /* --- 3. 任务管理 --- */
+    const API_URL = '/api';
+    let tasks = [];
+    let currentFilter = 'all';
+    const dom = {
+        list: document.getElementById('taskList'),
+        input: document.getElementById('taskInput'),
+        date: document.getElementById('dateInput'),
+        start: document.getElementById('startTime'),
+        end: document.getElementById('endTime')
+    };
+    dom.date.valueAsDate = new Date();
+
+    async function fetchTasks() {
+        try {
+            const res = await fetch(`${API_URL}?action=get`);
+            tasks = await res.json();
+            render();
+        } catch(e) { console.error(e); }
+    }
+    async function addTask() {
+        const text = dom.input.value.trim();
+        if(!text) return;
+        await fetch(`${API_URL}?action=add`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text, date:dom.date.value, start_time:dom.start.value, end_time:dom.end.value}) });
+        dom.input.value=''; fetchTasks();
+    }
+    async function toggleTask(id) {
+        const idx = tasks.findIndex(t => t.id === id);
+        if (idx > -1) { tasks[idx].completed = !tasks[idx].completed; render(); }
+        await fetch(`${API_URL}?action=toggle`, {method:'POST', body:JSON.stringify({id})});
+    }
+    async function deleteTask(id, e) {
+        e.stopPropagation();
+        if(!confirm('确定删除?')) return;
+        tasks = tasks.filter(t => t.id !== id);
+        render();
+        await fetch(`${API_URL}?action=delete`, {method:'POST', body:JSON.stringify({id})});
+    }
+    function setFilter(type, e) {
+        currentFilter = type;
+        document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+        e.target.classList.add('active');
+        render();
+    }
+    function render() {
+        dom.list.innerHTML = '';
+        const today = new Date().toISOString().split('T')[0];
+        const filtered = tasks.filter(t => {
+            const done = t.completed == 1 || t.completed === true;
+            if (currentFilter == 'completed') return done;
+            if (currentFilter == 'today') return t.date == today && !done;
+            if (currentFilter == 'future') return t.date > today && !done;
+            return true;
+        });
+        if (filtered.length === 0) { dom.list.innerHTML = '<div style="text-align:center;color:var(--text-sec);padding:20px;">没有任务 🍃</div>'; return; }
+        filtered.forEach(t => {
+            const done = t.completed == 1 || t.completed === true;
+            const li = document.createElement('li');
+            if (done) li.classList.add('completed');
+            if (t.date == today && !done) li.classList.add('active-now');
+            const timeMeta = t.date == today ? (t.start_time || '今天') : t.date.slice(5);
+            li.onclick = () => toggleTask(t.id);
+            li.innerHTML = `
+                <div class="checkbox"></div>
+                <div class="task-content"><div class="task-title">${t.text}</div><div class="task-meta">${timeMeta}</div></div>
+                <button class="delete-btn" onclick="deleteTask(${t.id}, event)">×</button>
+            `;
+            dom.list.appendChild(li);
+        });
+    }
+
+    /* --- 4. 🍅 番茄钟 (实时响应 + 灵动抖动) --- */
+    let timerRef, alarmRef, timeLeft = 25*60, isRunning = false, isRinging = false;
+    let currentMode = 'focus'; // focus 或 break
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+    }
+
+    // 🌟 新增：实时更新逻辑
+    function liveUpdateTimer() {
+        // 如果正在运行，强制停止并重置为新时间
+        if (isRunning) {
+            clearInterval(timerRef);
+            isRunning = false;
+            document.getElementById('startBtn').innerText = "开始";
+        }
+        // 如果正在响铃，停止响铃
+        if (isRinging) {
+            clearInterval(alarmRef);
+            isRinging = false;
+            document.getElementById('timerBox').classList.remove('ringing');
+            document.getElementById('startBtn').classList.remove('btn-alarm-stop');
+        }
+
+        // 根据当前模式（专注/休息）实时更新显示时间
+        const focusMin = parseInt(document.getElementById('focusInput').value) || 25;
+        const breakMin = parseInt(document.getElementById('breakInput').value) || 5;
+
+        // 智能判断：如果当前是专注模式，就跟随专注输入框；如果是休息模式，就跟随休息输入框
+        // 默认初始化是 focus 模式
+        if (currentMode === 'focus') {
+            timeLeft = focusMin * 60;
+        } else {
+            timeLeft = breakMin * 60;
+        }
+        updateTimerDisplay();
+    }
+
+    function handleTimer() {
+        if (isRinging) {
+            // 停止闹钟，切换模式
+            clearInterval(alarmRef); isRinging=false;
+            document.getElementById('timerBox').classList.remove('ringing');
+            document.getElementById('startBtn').innerText="开始";
+            document.getElementById('startBtn').classList.remove('btn-alarm-stop');
+
+            // 切换模式逻辑
+            currentMode = currentMode === 'focus' ? 'break' : 'focus';
+            const focusMin = parseInt(document.getElementById('focusInput').value) || 25;
+            const breakMin = parseInt(document.getElementById('breakInput').value) || 5;
+            timeLeft = (currentMode === 'focus' ? focusMin : breakMin) * 60;
+            updateTimerDisplay();
+            return;
+        }
+
+        if (isRunning) {
+            clearInterval(timerRef); isRunning=false;
+            document.getElementById('startBtn').innerText="继续";
+        } else {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            timerRef=setInterval(()=>{
+                if(timeLeft>0){
+                    timeLeft--;updateTimerDisplay();
+                }else{
+                    clearInterval(timerRef);
+                    isRunning=false;
+                    startAlarm();
+                }
+            },1000);
+            isRunning=true;
+            document.getElementById('startBtn').innerText="暂停";
+        }
+    }
+
+    function startAlarm() {
+        isRinging=true;
+        document.getElementById('timerBox').classList.add('ringing'); // 触发CSS动画
+        document.getElementById('startBtn').innerText="🔕 停止";
+        document.getElementById('startBtn').classList.add('btn-alarm-stop');
+        playBeep(); alarmRef=setInterval(playBeep,1000);
+    }
+
+    function resetTimer() {
+        clearInterval(timerRef); clearInterval(alarmRef);
+        isRunning=false; isRinging=false;
+        document.getElementById('timerBox').classList.remove('ringing');
+        document.getElementById('startBtn').innerText="开始";
+        document.getElementById('startBtn').classList.remove('btn-alarm-stop');
+        // 重置回当前模式的设定时间
+        currentMode = 'focus'; // 重置通常意味着回到原点（专注）
+        const focusMin = parseInt(document.getElementById('focusInput').value)||25;
+        timeLeft = focusMin * 60;
+        updateTimerDisplay();
+    }
+
+    function updateTimerDisplay() {
+        document.getElementById('timerDisplay').innerText=`${Math.floor(timeLeft/60).toString().padStart(2,'0')}:${(timeLeft%60).toString().padStart(2,'0')}`;
+        document.title = isRunning ? `(${document.getElementById('timerDisplay').innerText}) 流光` : "流光 TimeFlow";
+    }
+
+    // 启动
+    initWeather();
+    fetchTasks();
+    dom.input.addEventListener('keypress', e=>{if(e.key==='Enter')addTask()});
+</script>
+</body>
+</html>
